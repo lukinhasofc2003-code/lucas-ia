@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Histórias do Outro Lado</title>
+  <meta name="description" content="Arquivo de relatos, fitas e registros do que não deveria ser ouvido." />
+  <style>
+    :root{
+      --bg: #05060a;
+      --bg2:#090b12;
+      --card: rgba(255,255,255,0.06);
+      --card2: rgba(0,0,0,0.35);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.65);
+      --red: #ff1a1a;
+      --red2:#b0001a;
+      --cyan:#2de2e6;
+      --shadow: 0 20px 80px rgba(0,0,0,0.6);
+      --radius: 18px;
+
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Helvetica Neue", Helvetica, "Apple Color Emoji", "Segoe UI Emoji";
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+      --scan-opacity: 0.06;
+      --mist-opacity: 0.25;
+
+      --accent: var(--red);
+      --accent2: var(--cyan);
+    }
+
+    *{ box-sizing: border-box; }
+    html, body{ height: 100%; }
+    body{
+      margin:0;
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(1200px 800px at 70% 10%, rgba(255,26,26,0.10), transparent 60%),
+        radial-gradient(900px 600px at 20% 70%, rgba(45,226,230,0.08), transparent 55%),
+        linear-gradient(180deg, var(--bg), var(--bg2));
+      overflow-x: hidden;
+    }
+
+    /* Vignette + Grain */
+    .vignette{
+      pointer-events:none;
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(1200px 900px at 50% 35%, transparent 30%, rgba(0,0,0,0.65) 75%),
+        radial-gradient(900px 700px at 50% 50%, transparent 40%, rgba(0,0,0,0.7) 85%);
+      mix-blend-mode: multiply;
+      z-index: 2;
+    }
+    .grain{
+      pointer-events:none;
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
+      opacity: 0.10;
+      z-index: 3;
+      mix-blend-mode: overlay;
+    }
+
+    /* Scanlines */
+    .scanlines{
+      pointer-events:none;
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,var(--scan-opacity)) 0px,
+        rgba(255,255,255,var(--scan-opacity)) 1px,
+        transparent 2px,
+        transparent 6px
+      );
+      opacity: 0.35;
+      z-index: 4;
+      animation: drift 10s linear infinite;
+    }
+    @keyframes drift{
+      from { transform: translateY(0); }
+      to   { transform: translateY(24px); }
+    }
+
+    /* Mist layers */
+    .mist{
+      pointer-events:none;
+      position: fixed;
+      inset: -20%;
+      z-index: 1;
+      opacity: var(--mist-opacity);
+      background:
+        radial-gradient(closest-side at 30% 40%, rgba(255,255,255,0.05), transparent 60%),
+        radial-gradient(closest-side at 70% 55%, rgba(255,255,255,0.06), transparent 62%),
+        radial-gradient(closest-side at 55% 70%, rgba(255,26,26,0.06), transparent 65%);
+      filter: blur(18px);
+      animation: mistMove 18s ease-in-out infinite alternate;
+    }
+    .mist.m2{
+      opacity: calc(var(--mist-opacity) * 0.75);
+      filter: blur(26px);
+      animation-duration: 26s;
+      animation-direction: alternate-reverse;
+    }
+    @keyframes mistMove{
+      0%   { transform: translate3d(-2%, -1%, 0) scale(1.04); }
+      50%  { transform: translate3d(2%, 2%, 0) scale(1.08); }
+      100% { transform: translate3d(-1%, 3%, 0) scale(1.06); }
+    }
+
+    /* Floating particles */
+    canvas#particles{
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      opacity: 0.85;
+    }
+
+    /* Layout */
+    .wrap{
+      position: relative;
+      z-index: 10;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    header{
+      position: sticky;
+      top:0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      background: linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.15));
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .nav{
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 14px 18px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand{
+      display:flex; gap:10px; align-items:center;
+      text-decoration:none; color: var(--text);
+      letter-spacing: 0.5px;
+    }
+    .sigil{
+      width: 34px; height: 34px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,26,26,0.65), rgba(0,0,0,0) 60%),
+                  radial-gradient(circle at 70% 70%, rgba(45,226,230,0.35), rgba(0,0,0,0) 55%),
+                  rgba(255,255,255,0.06);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.10);
+      position: relative;
+      overflow:hidden;
+    }
+    .sigil:after{
+      content:"";
+      position:absolute; inset:-40%;
+      background: conic-gradient(from 90deg, rgba(255,26,26,0.0), rgba(255,26,26,0.35), rgba(45,226,230,0.25), rgba(255,26,26,0.0));
+      animation: spin 6s linear infinite;
+      opacity: 0.75;
+      filter: blur(4px);
+    }
+    @keyframes spin{ to{ transform: rotate(360deg);} }
+
+    .brand strong{
+      font-size: 14px;
+      text-transform: uppercase;
+      font-family: var(--mono);
+      opacity: 0.92;
+    }
+    .brand span{
+      display:block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      letter-spacing: 0.2px;
+    }
+
+    nav ul{
+      list-style:none;
+      margin:0; padding:0;
+      display:flex;
+      gap: 10px;
+      align-items:center;
+    }
+    nav a{
+      color: var(--muted);
+      text-decoration:none;
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      transition: 200ms ease;
+      position: relative;
+    }
+    nav a:hover{
+      color: var(--text);
+      border-color: rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.03);
+    }
+    nav a.active{
+      color: var(--text);
+      border-color: rgba(255,26,26,0.22);
+      background: rgba(255,26,26,0.08);
+      box-shadow: 0 10px 30px rgba(255,26,26,0.08);
+    }
+
+    .actions{
+      display:flex; gap:10px; align-items:center;
+    }
+    .btn{
+      cursor:pointer;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--text);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.10);
+      transition: 180ms ease;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+      user-select:none;
+    }
+    .btn:hover{ transform: translateY(-1px); background: rgba(255,255,255,0.08); }
+    .btn.primary{
+      background: linear-gradient(180deg, rgba(255,26,26,0.20), rgba(255,26,26,0.08));
+      border-color: rgba(255,26,26,0.30);
+    }
+    .btn.primary:hover{
+      background: linear-gradient(180deg, rgba(255,26,26,0.28), rgba(255,26,26,0.10));
+    }
+
+    main{
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 34px 18px 70px;
+      width: 100%;
+    }
+
+    /* Hero */
+    .hero{
+      display:grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+      align-items: stretch;
+      margin-top: 12px;
+    }
+    @media (max-width: 920px){
+      .hero{ grid-template-columns: 1fr; }
+    }
+
+    .panel{
+      border-radius: var(--radius);
+      border: 1px solid rgba(255,255,255,0.10);
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0.18));
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+    .panel .inner{ padding: 22px; }
+
+    .title{
+      font-size: clamp(26px, 3.4vw, 44px);
+      line-height: 1.05;
+      margin: 0 0 10px;
+      letter-spacing: -0.6px;
+    }
+
+    /* Glitch title effect */
+    .glitch{
+      position: relative;
+      display:inline-block;
+      text-shadow: 0 0 22px rgba(255,26,26,0.12);
+    }
+    .glitch:before, .glitch:after{
+      content: attr(data-text);
+      position:absolute;
+      left:0; top:0;
+      width:100%;
+      overflow:hidden;
+      clip-path: inset(0 0 0 0);
+      opacity: 0.75;
+      mix-blend-mode: screen;
+    }
+    .glitch:before{
+      transform: translate(2px, 0);
+      color: rgba(255,26,26,0.8);
+      animation: glitch 2.6s infinite linear alternate-reverse;
+    }
+    .glitch:after{
+      transform: translate(-2px, 0);
+      color: rgba(45,226,230,0.65);
+      animation: glitch 3.3s infinite linear alternate;
+    }
+    @keyframes glitch{
+      0%   { clip-path: inset(0 0 88% 0); }
+      10%  { clip-path: inset(32% 0 36% 0); }
+      20%  { clip-path: inset(12% 0 66% 0); }
+      30%  { clip-path: inset(55% 0 20% 0); }
+      40%  { clip-path: inset(18% 0 58% 0); }
+      50%  { clip-path: inset(70% 0 10% 0); }
+      60%  { clip-path: inset(8% 0 78% 0); }
+      70%  { clip-path: inset(46% 0 30% 0); }
+      80%  { clip-path: inset(24% 0 52% 0); }
+      90%  { clip-path: inset(62% 0 14% 0); }
+      100% { clip-path: inset(0 0 88% 0); }
+    }
+
+    .subtitle{
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+      margin: 0 0 14px;
+    }
+
+    .hero .cta{
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .chips{
+      display:flex;
+      gap:8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .chip{
+      font-family: var(--mono);
+      font-size: 12px;
+      color: rgba(255,255,255,0.8);
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.05);
+      padding: 8px 10px;
+      border-radius: 999px;
+      position:relative;
+      overflow:hidden;
+    }
+    .chip:after{
+      content:"";
+      position:absolute;
+      inset:-120% -20%;
+      background: linear-gradient(90deg, transparent, rgba(255,26,26,0.18), transparent);
+      transform: rotate(12deg);
+      animation: sheen 3.8s infinite;
+    }
+    @keyframes sheen{
+      0%   { transform: translateX(-40%) rotate(12deg); opacity:0; }
+      30%  { opacity:1; }
+      60%  { opacity:1; }
+      100% { transform: translateX(55%) rotate(12deg); opacity:0; }
+    }
+
+    /* Right card: "Now playing" */
+    .tape{
+      padding: 18px;
+      display:flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tapeHead{
+      display:flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .tapeHead .label{
+      font-family: var(--mono);
+      font-size: 12px;
+      color: rgba(255,255,255,0.75);
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+    .meter{
+      height: 10px;
+      width: 140px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 999px;
+      overflow:hidden;
+      position: relative;
+    }
+    .meter > i{
+      display:block;
+      height:100%;
+      width: 55%;
+      background: linear-gradient(90deg, rgba(45,226,230,0.25), rgba(255,26,26,0.35));
+      border-radius: 999px;
+      animation: meter 2.2s ease-in-out infinite alternate;
+    }
+    @keyframes meter{
+      from{ width: 25%; }
+      to{ width: 85%; }
+    }
+    .log{
+      font-family: var(--mono);
+      font-size: 12px;
+      color: rgba(255,255,255,0.72);
+      background: rgba(0,0,0,0.30);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 14px;
+      padding: 12px;
+      line-height: 1.55;
+    }
+    .log b{ color: rgba(255,255,255,0.9); }
+    .log .danger{ color: rgba(255,26,26,0.95); }
+
+    /* Sections */
+    section{
+      margin-top: 18px;
+    }
+    .sectionTitle{
+      display:flex;
+      align-items:flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 18px 2px 10px;
+    }
+    .sectionTitle h2{
+      margin:0;
+      font-size: 16px;
+      letter-spacing: 0.2px;
+    }
+    .sectionTitle p{
+      margin:0;
+      color: var(--muted);
+      font-size: 12px;
+      font-family: var(--mono);
+      opacity: 0.9;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 920px){
+      .grid{ grid-template-columns: 1fr; }
+    }
+    .card{
+      border-radius: var(--radius);
+      border: 1px solid rgba(255,255,255,0.10);
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0.22));
+      box-shadow: 0 18px 60px rgba(0,0,0,0.45);
+      overflow:hidden;
+      position: relative;
+      transition: transform 200ms ease, border-color 200ms ease, background 200ms ease;
+      cursor: pointer;
+    }
+    .card:hover{
+      transform: translateY(-3px);
+      border-color: rgba(255,26,26,0.22);
+      background: linear-gradient(180deg, rgba(255,26,26,0.08), rgba(0,0,0,0.22));
+    }
+    .card .cInner{ padding: 16px; }
+    .tag{
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: rgba(255,255,255,0.74);
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.22);
+    }
+    .tag i{
+      display:inline-block;
+      width: 8px; height: 8px;
+      border-radius: 999px;
+      background: rgba(255,26,26,0.8);
+      box-shadow: 0 0 18px rgba(255,26,26,0.25);
+    }
+    .card h3{
+      margin: 10px 0 6px;
+      font-size: 14px;
+      letter-spacing: 0.2px;
+    }
+    .card p{
+      margin:0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    /* Modal */
+    .modal{
+      position: fixed;
+      inset:0;
+      display:none;
+      place-items: center;
+      z-index: 30;
+      background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(10px);
+      padding: 18px;
+    }
+    .modal.open{ display:grid; }
+    .modalBox{
+      width: min(820px, 100%);
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(0,0,0,0.35));
+      box-shadow: 0 30px 120px rgba(0,0,0,0.75);
+      overflow:hidden;
+      position: relative;
+    }
+    .modalTop{
+      display:flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.10);
+      align-items:center;
+    }
+    .modalTop .mTitle{
+      font-family: var(--mono);
+      font-size: 12px;
+      color: rgba(255,255,255,0.78);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .close{
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 10px 12px;
+      cursor:pointer;
+    }
+    .modalContent{
+      padding: 16px;
+      display:grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+    }
+    @media (max-width: 920px){
+      .modalContent{ grid-template-columns: 1fr; }
+    }
+    .story{
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.24);
+      padding: 14px;
+      min-height: 200px;
+    }
+    .story pre{
+      margin:0;
+      white-space: pre-wrap;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.6;
+      color: rgba(255,255,255,0.84);
+    }
+    .meta{
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+      padding: 14px;
+      display:flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .kv{
+      display:flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: rgba(255,255,255,0.78);
+      padding: 10px 10px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .kv span:last-child{
+      color: rgba(255,255,255,0.92);
+    }
+
+    footer{
+      margin-top: auto;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding: 18px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align:center;
+      background: rgba(0,0,0,0.25);
+      backdrop-filter: blur(12px);
+      z-index: 10;
+      position: relative;
+    }
+
+    /* Blood mode */
+    body.blood{
+      --accent: #ff1a1a;
+      --scan-opacity: 0.09;
+      --mist-opacity: 0.33;
+      background:
+        radial-gradient(1200px 800px at 70% 10%, rgba(255,26,26,0.18), transparent 60%),
+        radial-gradient(900px 600px at 20% 70%, rgba(255,26,26,0.10), transparent 55%),
+        linear-gradient(180deg, #040308, #08030a);
+    }
+    body.blood .chip:after{ background: linear-gradient(90deg, transparent, rgba(255,26,26,0.30), transparent); }
+    body.blood .tag i{ background: rgba(255,26,26,0.95); }
+    body.blood nav a.active{
+      border-color: rgba(255,26,26,0.40);
+      background: rgba(255,26,26,0.12);
+    }
+
+    /* Flicker */
+    .flicker{
+      animation: flicker 6.5s infinite;
+    }
+    @keyframes flicker{
+      0%, 100% { opacity: 1; }
+      92% { opacity: 1; }
+      93% { opacity: 0.72; }
+      94% { opacity: 1; }
+      96% { opacity: 0.82; }
+      97% { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particles"></canvas>
+  <div class="mist"></div>
+  <div class="mist m2"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+  <div class="scanlines"></div>
+
+  <div class="wrap">
+    <header>
+      <div class="nav">
+        <a class="brand" href="#home" aria-label="Início">
+          <div class="sigil" aria-hidden="true"></div>
+          <div>
+            <strong class="flicker">Histórias do Outro Lado</strong>
+            <span>Arquivo • Relatos • Fitas • Registros</span>
+          </div>
+        </a>
+
+        <nav aria-label="Navegação">
+          <ul>
+            <li><a class="active" href="#home">Início</a></li>
+            <li><a href="#historias">Histórias</a></li>
+            <li><a href="#arquivo">Arquivo</a></li>
+            <li><a href="#contato">Contato</a></li>
+          </ul>
+        </nav>
+
+        <div class="actions">
+          <div class="btn" id="toggleSound" title="Sons (simulado)">Sons</div>
+          <div class="btn primary" id="toggleBlood" title="Ativar tema sangue">Tema</div>
+        </div>
+      </div>
+    </header>
+
+    <main id="home">
+      <div class="hero">
+        <div class="panel">
+          <div class="inner">
+            <h1 class="title">
+              <span class="glitch" data-text="Não era para você estar aqui.">
+                Não era para você estar aqui.
+              </span>
+            </h1>
+            <p class="subtitle">
+              Este site é um repositório de relatos, fitas e documentos que “vazam” quando o silêncio falha.
+              Entre, mas não volte sozinho.
+            </p>
+
+            <div class="chips">
+              <div class="chip">NEBLINA: ATIVA</div>
+              <div class="chip">SCANLINES: ATIVO</div>
+              <div class="chip">GLITCH: INSTÁVEL</div>
+              <div class="chip">ARQUIVO: ABERTO</div>
+            </div>
+
+            <div class="cta">
+              <div class="btn primary" onclick="scrollToId('historias')">Ler histórias</div>
+              <div class="btn" onclick="scrollToId('arquivo')">Abrir arquivo</div>
+              <div class="btn" onclick="openStory(0)">Relato aleatório</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="tape">
+            <div class="tapeHead">
+              <div class="label">Transmissão</div>
+              <div class="meter" aria-label="Medidor de interferência"><i></i></div>
+            </div>
+            <div class="log" id="liveLog" aria-live="polite">
+              <b>CANAL:</b> 13-B<br/>
+              <b>STATUS:</b> <span class="danger">INTERFERÊNCIA</span><br/>
+              <b>AVISO:</b> se ouvir seu nome, <span class="danger">não responda</span>.<br/>
+              <b>REGISTRO:</b> ruído detectado às 03:17.
+            </div>
+            <div class="btn" onclick="openStory(1)">Ouvir fita (texto)</div>
+          </div>
+        </div>
+      </div>
+
+      <section id="historias">
+        <div class="sectionTitle">
+          <h2>Histórias recentes</h2>
+          <p>clique em um registro para abrir</p>
+        </div>
+
+        <div class="grid" id="cards"></div>
+      </section>
+
+      <section id="arquivo">
+        <div class="sectionTitle">
+          <h2>Arquivo confidencial</h2>
+          <p>classificação: restrito</p>
+        </div>
+
+        <div class="panel">
+          <div class="inner">
+            <p class="subtitle" style="margin-bottom: 0;">
+              Você pode personalizar este bloco para colocar: links, episódios do TikTok, playlists, “capítulos” e avisos.
+              O tema e as animações já estão prontos; você só troca o conteúdo.
+            </p>
+            <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+              <div class="btn" onclick="openStory(2)">Documento 001</div>
+              <div class="btn" onclick="openStory(3)">Documento 002</div>
+              <div class="btn" onclick="openStory(4)">Documento 003</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="contato">
+        <div class="sectionTitle">
+          <h2>Contato</h2>
+          <p>envie um relato</p>
+        </div>
+
+        <div class="panel">
+          <div class="inner">
+            <form id="form" onsubmit="return submitForm(event)">
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <input required name="nome" placeholder="Seu nome" style="all:unset; padding:14px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.10); background: rgba(0,0,0,0.20);"/>
+                <input required name="email" placeholder="Seu e-mail" style="all:unset; padding:14px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.10); background: rgba(0,0,0,0.20);"/>
+              </div>
+              <textarea required name="relato" placeholder="Escreva seu relato..." rows="6"
+                style="all:unset; margin-top:12px; width:100%; padding:14px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.10); background: rgba(0,0,0,0.20); line-height:1.55;"></textarea>
+              <div style="display:flex; gap:10px; margin-top: 12px; flex-wrap: wrap;">
+                <button class="btn primary" type="submit">Enviar relato</button>
+                <div class="btn" type="button" onclick="document.getElementById('form').reset()">Limpar</div>
+              </div>
+              <p class="subtitle" id="formMsg" style="margin-top: 10px; display:none;"></p>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      © <span id="year"></span> Histórias do Outro Lado — Este é um template. Personalize textos, cores e histórias.
+    </footer>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Leitor de registro">
+    <div class="modalBox">
+      <div class="modalTop">
+        <div class="mTitle" id="mTitle">Registro</div>
+        <button class="close" onclick="closeModal()">Fechar</button>
+      </div>
+      <div class="modalContent">
+        <div class="story">
+          <pre id="mText"></pre>
+        </div>
+        <div class="meta">
+          <div class="kv"><span>ID</span><span id="mId">—</span></div>
+          <div class="kv"><span>Categoria</span><span id="mCat">—</span></div>
+          <div class="kv"><span>Nível</span><span id="mLevel">—</span></div>
+          <div class="kv"><span>Status</span><span id="mStatus">—</span></div>
+          <div class="btn primary" onclick="openRandom()">Outro relato</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Conteúdo (personalize aqui)
+    const stories = [
+      {
+        id: "R-019",
+        title: "A ligação que não existiu",
+        cat: "Terror real",
+        level: "Alto",
+        status: "Arquivado",
+        excerpt: "Uma chamada descreveu um crime antes de acontecer — e o autor estava morto.",
+        text:
+`[INÍCIO DO REGISTRO]
+Em 1977, a polícia recebeu uma ligação descrevendo um crime com detalhes que ainda não eram conhecidos.
+
+Quando os oficiais chegaram, a pessoa que “fez a chamada” estava morta.
+O telefone da casa estava desligado há mais de 12 horas.
+
+Mesmo assim... a chamada aconteceu.
+
+[OBS] Se você ouvir um toque sem origem, não atenda.`
+      },
+      {
+        id: "F-013B",
+        title: "Fita 13-B (transcrição)",
+        cat: "Fitas",
+        level: "Restrito",
+        status: "Interferência",
+        excerpt: "Ruídos, respirações e um sussurro repetindo nomes de quem assiste.",
+        text:
+`[TRANSCRIÇÃO — FITA 13-B]
+00:03 — Ruído branco.
+00:11 — Passos em piso molhado.
+00:19 — (sussurro) “Você está aí.”
+00:27 — “Não abre a porta.”
+00:31 — Respiração próxima ao microfone.
+
+00:44 — (voz distante) “Eu sei seu nome.”
+00:45 — Corte abrupto.
+
+[ALERTA] Interferência aumenta quando há silêncio total no ambiente.`
+      },
+      {
+        id: "DOC-001",
+        title: "Documento 001: O Corredor",
+        cat: "Arquivo",
+        level: "Médio",
+        status: "Em análise",
+        excerpt: "Um corredor que muda de tamanho quando ninguém está olhando.",
+        text:
+`[DOCUMENTO 001 — O CORREDOR]
+O corredor apareceu pela primeira vez em plantas antigas do prédio. Ele não deveria existir.
+Testes: quando a luz é apagada, o corredor “cresce” aproximadamente 1,2m.
+
+Regra: nunca caminhar até o fim. O fim caminha até você.`
+      },
+      {
+        id: "DOC-002",
+        title: "Documento 002: A Janela",
+        cat: "Arquivo",
+        level: "Médio",
+        status: "Vazamento",
+        excerpt: "Uma janela que mostra o lado de fora... mesmo sem existir parede externa.",
+        text:
+`[DOCUMENTO 002 — A JANELA]
+A janela aparece apenas às 03:17.
+Do lado de fora, sempre chove.
+Às vezes, há alguém parado na chuva.
+
+Regra: se a figura acenar, feche os olhos e conte até 13.`
+      },
+      {
+        id: "DOC-003",
+        title: "Documento 003: O Nome",
+        cat: "Arquivo",
+        level: "Alto",
+        status: "Restrito",
+        excerpt: "O registro que não pode ser lido em voz alta.",
+        text:
+`[DOCUMENTO 003 — O NOME]
+Este documento está parcialmente censurado.
+
+Regra principal: NÃO LEIA EM VOZ ALTA.
+Se você leu, não responda a sons do corredor pelos próximos 3 dias.`
+      },
+      {
+        id: "R-027",
+        title: "O elevador sem botão",
+        cat: "Relatos",
+        level: "Baixo",
+        status: "Confirmado",
+        excerpt: "O elevador abre no andar errado, mesmo quando você não aperta nada.",
+        text:
+`[RELATO R-027]
+Eu entrei no elevador. Não havia botões.
+As portas fecharam e senti descer.
+Quando abriu, era um andar que não existe: corredor longo, luz oscilando.
+
+Voltei correndo. No espelho do elevador, eu não estava lá.`
+      }
+    ];
+
+    // Render cards
+    const cards = document.getElementById("cards");
+    stories.slice(0, 6).forEach((s, idx) => {
+      const div = document.createElement("div");
+      div.className = "card";
+      div.innerHTML = `
+        <div class="cInner">
+          <span class="tag"><i></i>${s.cat}</span>
+          <h3>${s.title}</h3>
+          <p>${s.excerpt}</p>
+        </div>`;
+      div.addEventListener("click", () => openStory(idx));
+      cards.appendChild(div);
+    });
+
+    // Nav active states
+    const navLinks = [...document.querySelectorAll("nav a")];
+    function setActive(hash){
+      navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === hash));
+    }
+    navLinks.forEach(a => a.addEventListener("click", (e) => setActive(a.getAttribute("href"))));
+
+    function scrollToId(id){
+      const el = document.getElementById(id);
+      if(!el) return;
+      el.scrollIntoView({behavior:"smooth", block:"start"});
+      setActive("#"+id);
+    }
+
+    // Modal controls
+    const modal = document.getElementById("modal");
+    const mTitle = document.getElementById("mTitle");
+    const mText = document.getElementById("mText");
+    const mId = document.getElementById("mId");
+    const mCat = document.getElementById("mCat");
+    const mLevel = document.getElementById("mLevel");
+    const mStatus = document.getElementById("mStatus");
+
+    function openStory(index){
+      const s = stories[index] ?? stories[0];
+      mTitle.textContent = s.title;
+      mText.textContent = s.text;
+      mId.textContent = s.id;
+      mCat.textContent = s.cat;
+      mLevel.textContent = s.level;
+      mStatus.textContent = s.status;
+      modal.classList.add("open");
+    }
+    function closeModal(){ modal.classList.remove("open"); }
+    function openRandom(){
+      const i = Math.floor(Math.random() * stories.length);
+      openStory(i);
+    }
+    window.addEventListener("keydown", (e) => {
+      if(e.key === "Escape") closeModal();
+    });
+    modal.addEventListener("click", (e) => {
+      if(e.target === modal) closeModal();
+    });
+
+    // Fake live log (animado)
+    const liveLog = document.getElementById("liveLog");
+    const lines = [
+      "<b>CANAL:</b> 13-B<br/><b>STATUS:</b> <span class='danger'>INTERFERÊNCIA</span><br/><b>AVISO:</b> se ouvir seu nome, <span class='danger'>não responda</span>.",
+      "<b>CANAL:</b> 13-B<br/><b>STATUS:</b> <span class='danger'>PICOS</span><br/><b>RUÍDO:</b> passos detectados no corredor.",
+      "<b>CANAL:</b> 13-B<br/><b>STATUS:</b> <span class='danger'>ATIVO</span><br/><b>SINAL:</b> “não abra a porta”.",
+      "<b>CANAL:</b> 13-B<br/><b>STATUS:</b> <span class='danger'>QUEDA</span><br/><b>NOTA:</b> silêncio total amplifica o áudio."
+    ];
+    let li = 0;
+    setInterval(() => {
+      li = (li + 1) % lines.length;
+      liveLog.innerHTML = lines[li];
+    }, 5200);
+
+    // Tema (sangue)
+    document.getElementById("toggleBlood").addEventListener("click", () => {
+      document.body.classList.toggle("blood");
+    });
+
+    // Sons (apenas simulado)
+    document.getElementById("toggleSound").addEventListener("click", () => {
+      const btn = document.getElementById("toggleSound");
+      btn.textContent = (btn.textContent === "Sons") ? "Sons: ON" : "Sons";
+    });
+
+    // Form submit (sem backend)
+    function submitForm(e){
+      e.preventDefault();
+      const msg = document.getElementById("formMsg");
+      msg.style.display = "block";
+      msg.textContent = "Relato recebido. Se algo bater na sua porta hoje, ignore.";
+      setTimeout(() => msg.style.display = "none", 5200);
+      e.target.reset();
+      return false;
+    }
+
+    // Footer year
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    // Partículas (canvas)
+    const canvas = document.getElementById("particles");
+    const ctx = canvas.getContext("2d");
+    let W, H, particles;
+
+    function resize(){
+      W = canvas.width = window.innerWidth * devicePixelRatio;
+      H = canvas.height = window.innerHeight * devicePixelRatio;
+      canvas.style.width = window.innerWidth + "px";
+      canvas.style.height = window.innerHeight + "px";
+      initParticles();
+    }
+    window.addEventListener("resize", resize);
+
+    function initParticles(){
+      const count = Math.min(160, Math.floor((window.innerWidth * window.innerHeight) / 16000));
+      particles = Array.from({length: count}, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: (Math.random() * 1.6 + 0.4) * devicePixelRatio,
+        vx: (Math.random() - 0.5) * 0.25 * devicePixelRatio,
+        vy: (Math.random() - 0.5) * 0.20 * devicePixelRatio,
+        a: Math.random() * 0.45 + 0.15
+      }));
+    }
+
+    function draw(){
+      ctx.clearRect(0,0,W,H);
+      // background fade
+      ctx.globalAlpha = 1;
+      for(const p of particles){
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if(p.x < -10) p.x = W + 10;
+        if(p.x > W + 10) p.x = -10;
+        if(p.y < -10) p.y = H + 10;
+        if(p.y > H + 10) p.y = -10;
+
+        // draw
+        ctx.beginPath();
+        ctx.globalAlpha = p.a;
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+        ctx.fillStyle = "white";
+        ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    }
+
+    resize();
+    draw();
+  </script>
+</body>
+</html>
